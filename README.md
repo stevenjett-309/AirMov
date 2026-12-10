@@ -41,24 +41,31 @@ It lives in the menu bar, so you can start a recording without opening a main wi
 - Xcode with Swift 6 / SwiftUI
 - Screen Recording permission (required) and Microphone permission (for mic audio)
 
-> Note: this snapshot contains the application Swift source files under `AirMov/`. It does not include an Xcode project file or the `AirMovKit` module sources referenced by these files (`import AirMovKit`), so it is not a complete, buildable project on its own yet.
+> Note: this repository now contains both the application sources under `AirMov/` and the `AirMovKit` module sources under `AirMovKit/`. It does not include an Xcode project file yet, so it is not a complete, buildable project on its own.
 
 ## Project structure
 
 ```
 AirMov/
-├── AirMovMain.swift            # @main entry, CLI modes (--diagnose, --ios-probe, --snapshot, --capture-test)
-├── AppDelegate.swift           # Menu bar status item, popover, permissions flow
-├── AppCoordinator.swift        # Glue between menu bar UI, recorder state and windows
-├── CaptureSelfTest.swift       # Short self-test recording
-├── Diagnostics.swift           # --diagnose output
-├── SnapshotTool.swift          # --snapshot UI snapshots
-├── AirPlayReceiver/            # AirPlay receiver
-├── IOSMirror/                  # iPhone mirroring (device monitor, probe, mirror window)
-├── Support/                    # Display helpers, launch at login, formatters
-├── Views/                      # Menu bar, settings, window picker, control bar, thumbnail
-├── Windows/                    # Window manager, floating panel, area selection
-└── WirelessMirror/             # Wireless mirroring session and window
+├── AirMov/                     # App layer (menu bar, windows, views, mirroring UI)
+│   ├── AirMovMain.swift        # @main entry, CLI modes (--diagnose, --ios-probe, --snapshot, --capture-test)
+│   ├── AppDelegate.swift       # Menu bar status item, popover, permissions flow
+│   ├── AppCoordinator.swift    # Glue between menu bar UI, recorder state and windows
+│   ├── CaptureSelfTest.swift   # Short self-test recording
+│   ├── Diagnostics.swift       # --diagnose output
+│   ├── SnapshotTool.swift      # --snapshot UI snapshots
+│   ├── AirPlayReceiver/        # AirPlay receiver
+│   ├── IOSMirror/              # iPhone mirroring (device monitor, probe, mirror window)
+│   ├── Support/                # Display helpers, launch at login, formatters
+│   ├── Views/                  # Menu bar, settings, window picker, control bar, thumbnail
+│   ├── Windows/                # Window manager, floating panel, area selection
+│   └── WirelessMirror/         # Wireless mirroring session and window
+└── AirMovKit/                   # Recording engine module (imported by the app)
+    ├── Capture/                # Recorder, capture pipeline, audio mixer, media writer
+    ├── IOSMirror/              # iOS mirror session and screen capture
+    ├── Store/                  # App settings
+    ├── Support/                # Localisation (L10n), logging
+    └── System/                 # Permissions, global hotkey
 ```
 
 ## Usage
