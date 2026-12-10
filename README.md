@@ -249,4 +249,5 @@ AIRMOV_SIGN_IDENTITY="AirMov Local" ./scripts/build.sh
 
 ## 许可
 
-仅供个人使用。
+仅供个人使用可分享
+
