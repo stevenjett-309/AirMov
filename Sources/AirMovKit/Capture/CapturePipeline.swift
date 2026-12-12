@@ -212,6 +212,13 @@ public final class CapturePipeline: NSObject {
            status != .complete, status != .started {
             return
         }
+        // ScreenCaptureKit's first frame can be a status-only buffer: it has a
+        // valid format but no pixel data. Appending it makes the movie writer
+        // fail with kFigAssetWriterError_NoSampleMediaData (-16122) and every
+        // later append is refused, so such buffers must be skipped.
+        guard CMSampleBufferGetNumSamples(sampleBuffer) > 0,
+              CMSampleBufferGetImageBuffer(sampleBuffer) != nil
+        else { return }
         let presentationTime = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
         guard presentationTime.isValid else { return }
         timeline.setAnchorIfNeeded(presentationTime)

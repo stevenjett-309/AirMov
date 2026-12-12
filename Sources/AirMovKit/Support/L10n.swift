@@ -87,6 +87,7 @@ public enum L10n {
         case iosWirelessHint
         case iosWirelessEnded
         case iosWirelessWaiting
+        case noticeMicFallback
         case receiverSection
         case receiverStart
         case receiverStop
@@ -269,6 +270,7 @@ public enum L10n {
         case .iosWirelessHint: return ("先在「iPhone 镜像」里连接手机，或从 iPhone 控制中心「屏幕镜像」投到这台 Mac。投屏窗口出现后，再点这里；本窗口可被直播软件用「窗口采集」识别。", "Connect the phone in iPhone Mirroring first, or AirPlay to this Mac from Control Center. Then click here; streaming software can capture this window by window.")
         case .iosWirelessEnded: return ("投屏已结束", "Mirror ended")
         case .iosWirelessWaiting: return ("等待投屏画面…", "Waiting for the mirror…")
+        case .noticeMicFallback: return ("麦克风启动失败，已自动改为只录系统声音", "The microphone could not start; recording system audio only")
         case .receiverSection: return ("AirPlay 接收器", "AirPlay receiver")
         case .receiverStart: return ("启动接收器", "Start receiver")
         case .receiverStop: return ("停止接收器", "Stop receiver")

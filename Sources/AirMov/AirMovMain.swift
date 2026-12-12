@@ -28,6 +28,14 @@ struct AirMovMain {
             exit(0)
         }
 
+        if let index = CommandLine.arguments.firstIndex(of: "--audio-test") {
+            var seconds = 2.0
+            if index + 1 < CommandLine.arguments.count, let parsed = Double(CommandLine.arguments[index + 1]) {
+                seconds = min(max(parsed, 1), 10)
+            }
+            exit(AudioPathTest.run(seconds: seconds))
+        }
+
         if let index = CommandLine.arguments.firstIndex(of: "--capture-test") {
             var seconds = 3.0
             if index + 1 < CommandLine.arguments.count, let parsed = Double(CommandLine.arguments[index + 1]) {
@@ -37,7 +45,8 @@ struct AirMovMain {
             let codec: AVVideoCodecType = CommandLine.arguments.contains("--hevc") ? .hevc : .h264
             let keep = CommandLine.arguments.contains("--keep")
             let stress = CommandLine.arguments.contains("--stress")
-            exit(CaptureSelfTest.run(seconds: seconds, keepFile: keep, audio: audio, codec: codec, stress: stress))
+            let microphone = CommandLine.arguments.contains("--mic")
+            exit(CaptureSelfTest.run(seconds: seconds, keepFile: keep, audio: audio, codec: codec, stress: stress, microphone: microphone))
         }
 
         let application = NSApplication.shared

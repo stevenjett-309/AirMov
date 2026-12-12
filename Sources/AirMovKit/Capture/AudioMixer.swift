@@ -92,7 +92,10 @@ public final class AudioMixer {
             }
             let count = frames * AudioFormatSpec.channelCount
             for index in 0..<count {
-                base[index] = max(-1, min(1, base[index]))
+                let value = base[index]
+                // A malformed source buffer (NaN/Inf from a misbehaving
+                // microphone driver) must never reach the AAC encoder.
+                base[index] = value.isFinite ? max(-1, min(1, value)) : 0
             }
         }
         cursor += Int64(frames)

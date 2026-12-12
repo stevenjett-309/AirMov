@@ -68,6 +68,9 @@ public final class Recorder: ObservableObject {
     private var pausedTotal: TimeInterval = 0
     private var pausedAt: Date?
     private var cancelRequested = false
+    private var lastRequest: CaptureRequest?
+    private var lastOptions: RecordingOptions?
+    private var microphoneFallbackAttempted = false
 
     public init() {}
 
@@ -80,6 +83,9 @@ public final class Recorder: ObservableObject {
         cancelRequested = false
         phase = .preparing
         notice = nil
+        microphoneFallbackAttempted = false
+        lastRequest = request
+        lastOptions = options
         startTask?.cancel()
         startTask = Task { [weak self] in
             await self?.performStart(request: request, options: options)
@@ -108,6 +114,21 @@ public final class Recorder: ObservableObject {
                 options.microphone = false
                 notice = L10n.t(.errorMicPermission)
             }
+        }
+
+        if options.microphone, AVCaptureDevice.default(for: .audio) == nil,
+           MicrophoneDevice.availableDevices().isEmpty {
+            Log.error("No microphone is available; recording system audio only")
+            options.microphone = false
+            notice = L10n.t(.noticeMicFallback)
+        }
+
+        // A saved device can disappear between settings and recording; SCK
+        // fails to start when it is handed a stale microphone UID.
+        if options.microphone, let deviceID = options.microphoneDeviceID,
+           !MicrophoneDevice.availableDevices().contains(where: { $0.id == deviceID }) {
+            Log.error("Microphone \(deviceID) is gone; using the system default")
+            options.microphoneDeviceID = nil
         }
 
         // Countdown.
@@ -169,6 +190,17 @@ public final class Recorder: ObservableObject {
             startTicker()
         } catch {
             self.pipeline = nil
+            if options.microphone, !microphoneFallbackAttempted, !cancelRequested {
+                Log.error("Capture start failed with the microphone: \(error.localizedDescription)")
+                microphoneFallbackAttempted = true
+                var fallback = options
+                fallback.microphone = false
+                fallback.countdown = 0
+                lastOptions = fallback
+                notice = L10n.t(.noticeMicFallback)
+                await performStart(request: request, options: fallback)
+                return
+            }
             fail(Self.map(error))
         }
     }
@@ -310,6 +342,34 @@ public final class Recorder: ObservableObject {
 
     private func handleUnexpectedStop(result: Result<URL, Error>, error: Error) {
         let duration = elapsed
+
+        // ScreenCaptureKit aborts almost immediately when the microphone stream
+        // is rejected (permission changed while running, device unplugged...).
+        // A recording without the microphone is far better than no recording,
+        // so retry once while keeping the stream error out of the user's way.
+        if let options = lastOptions, options.microphone,
+           !microphoneFallbackAttempted, !cancelRequested, duration < 2.0,
+           let request = lastRequest {
+            Log.error("Capture stopped early with the microphone (\(error.localizedDescription)); retrying without it")
+            microphoneFallbackAttempted = true
+            var fallback = options
+            fallback.microphone = false
+            fallback.countdown = 0
+            lastOptions = fallback
+            pipeline = nil
+            tickTask?.cancel()
+            tickTask = nil
+            startedAt = nil
+            isFinalizing = false
+            elapsed = 0
+            notice = L10n.t(.noticeMicFallback)
+            phase = .preparing
+            startTask?.cancel()
+            startTask = Task { [weak self] in
+                await self?.performStart(request: request, options: fallback)
+            }
+            return
+        }
         pipeline = nil
         tickTask?.cancel()
         tickTask = nil

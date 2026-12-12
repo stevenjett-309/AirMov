@@ -144,6 +144,14 @@ public final class MediaWriter {
     @discardableResult
     public func appendVideo(_ sampleBuffer: CMSampleBuffer) -> Bool {
         guard started, !finished else { return false }
+        guard CMSampleBufferGetNumSamples(sampleBuffer) > 0,
+              CMSampleBufferGetImageBuffer(sampleBuffer) != nil
+        else {
+            statsLock.lock()
+            _droppedVideoFrames += 1
+            statsLock.unlock()
+            return false
+        }
         guard videoInput.isReadyForMoreMediaData else {
             statsLock.lock()
             _droppedVideoFrames += 1
@@ -151,6 +159,7 @@ public final class MediaWriter {
             return false
         }
         guard videoInput.append(sampleBuffer) else {
+            Log.error("Video buffer rejected: samples=\(CMSampleBufferGetNumSamples(sampleBuffer)) image=\(CMSampleBufferGetImageBuffer(sampleBuffer) != nil) ready=\(sampleBuffer.dataReadiness == .ready)")
             let message = "video: \(writer.error?.localizedDescription ?? "unknown")"
             noteAppendFailure(message, isAudio: false)
             Log.error("Video append failed: \(message)")
@@ -165,6 +174,15 @@ public final class MediaWriter {
     @discardableResult
     public func appendAudio(_ sampleBuffer: CMSampleBuffer) -> Bool {
         guard started, !finished, let audioInput else { return false }
+        guard CMSampleBufferGetNumSamples(sampleBuffer) > 0,
+              let dataBuffer = CMSampleBufferGetDataBuffer(sampleBuffer),
+              CMBlockBufferGetDataLength(dataBuffer) > 0
+        else {
+            statsLock.lock()
+            _audioRejectedCount += 1
+            statsLock.unlock()
+            return false
+        }
         guard audioInput.isReadyForMoreMediaData else {
             statsLock.lock()
             _audioRejectedCount += 1
@@ -172,7 +190,12 @@ public final class MediaWriter {
             return false
         }
         guard audioInput.append(sampleBuffer) else {
+            let bytes = CMSampleBufferGetDataBuffer(sampleBuffer).map { CMBlockBufferGetDataLength($0) } ?? 0
+            Log.error("Audio buffer rejected: samples=\(CMSampleBufferGetNumSamples(sampleBuffer)) bytes=\(bytes) ready=\(sampleBuffer.dataReadiness == .ready)")
             let message = "audio: \(writer.error?.localizedDescription ?? "unknown")"
+            if let error = writer.error as NSError? {
+                Log.error("Audio append failed. userInfo: \(error.userInfo)")
+            }
             noteAppendFailure(message, isAudio: true)
             Log.error("Audio append failed: \(message)")
             return false

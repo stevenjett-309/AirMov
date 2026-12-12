@@ -12,11 +12,12 @@ import ScreenCaptureKit
 /// that the resulting movie contains both a video and an audio track and that
 /// the audio is not silent, then deletes the file.
 enum CaptureSelfTest {
-    static func run(seconds: Double, keepFile: Bool, audio: Bool, codec: AVVideoCodecType, stress: Bool = false) -> Int32 {
+    static func run(seconds: Double, keepFile: Bool, audio: Bool, codec: AVVideoCodecType, stress: Bool = false, microphone: Bool = false) -> Int32 {
         print("AirMov capture self-test")
         print("  duration:       \(String(format: "%.1f", seconds))s")
         print("  region:         64x64 pt (top-right of the main display)")
         print("  system audio:   \(audio ? "on" : "off")")
+        print("  microphone:     \(microphone ? "on" : "off")")
         print("  codec:          \(codec.rawValue)")
 
         guard Permissions.screenRecording.isGranted else {
@@ -54,10 +55,11 @@ enum CaptureSelfTest {
         configuration.minimumFrameInterval = CMTime(value: 1, timescale: 30)
         configuration.pixelFormat = kCVPixelFormatType_32BGRA
         configuration.showsCursor = false
-        configuration.capturesAudio = audio
+        configuration.capturesAudio = audio || microphone
         configuration.sampleRate = Int(AudioFormatSpec.sampleRate)
         configuration.channelCount = AudioFormatSpec.channelCount
         configuration.excludesCurrentProcessAudio = true
+        configuration.captureMicrophone = microphone
 
         // Under --stress a tiny animated noise window is placed inside the
         // captured corner. Upscaled to 4K it keeps the video encoder as busy as
@@ -79,7 +81,7 @@ enum CaptureSelfTest {
             height: outputHeight,
             frameRate: stress ? 60 : 30,
             systemAudio: audio,
-            microphone: false
+            microphone: microphone
         )
 
         var startError: Error?
